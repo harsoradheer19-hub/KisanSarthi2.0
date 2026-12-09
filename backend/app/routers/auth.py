@@ -159,8 +159,48 @@ async def signup(
         "preferred_language": _to_lang_code(body.preferred_language),
     }
 
-    # For phone-only signups (no email inbox to confirm), create confirmed auth user directly when DB URL is configured
-    if not explicit_email and settings.database_url:
+    # Create confirmed farmer auth user via Supabase Admin API over HTTPS when service role key is configured
+    if settings.supabase_service_role_key:
+        existing_phone = await supabase.select(
+            "profiles",
+            params={"phone": f"eq.{normalized_phone}", "select": "id"},
+            use_service_role=True,
+        )
+        if existing_phone:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "account_exists", "message": "An account with this mobile number already exists. Please login."},
+            )
+        if explicit_email:
+            existing_email = await supabase.select(
+                "profiles",
+                params={"email": f"eq.{explicit_email}", "select": "id"},
+                use_service_role=True,
+            )
+            if existing_email:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "account_exists", "message": "An account with this email already exists. Please login."},
+                )
+        try:
+            await supabase.admin_create_user(
+                {
+                    "email": auth_email,
+                    "password": body.password,
+                    "email_confirm": True,
+                    "user_metadata": user_meta,
+                }
+            )
+        except HTTPException as exc:
+            detail_msg = str((exc.detail or {}).get("message", "") if isinstance(exc.detail, dict) else exc.detail).lower()
+            if "already" in detail_msg or "exists" in detail_msg or "registered" in detail_msg:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "account_exists", "message": "An account with this mobile number or email already exists. Please login."},
+                )
+            raise
+        res = await supabase.sign_in_with_password({"email": auth_email, "password": body.password})
+    elif not explicit_email and settings.database_url:
         conn = psycopg2.connect(settings.database_url, sslmode="require")
         try:
             cur = conn.cursor()

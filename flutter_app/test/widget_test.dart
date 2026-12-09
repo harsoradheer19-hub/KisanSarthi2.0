@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:kisan_sarthi/core/constants/app_constants.dart';
 import 'package:kisan_sarthi/core/theme/app_colors.dart';
@@ -10,6 +12,8 @@ import 'package:kisan_sarthi/features/ask_sarthi/ask_sarthi_input_screen.dart';
 import 'package:kisan_sarthi/features/auth/login_screen.dart';
 import 'package:kisan_sarthi/models/store_product_model.dart';
 import 'package:kisan_sarthi/providers/app_state.dart';
+import 'package:kisan_sarthi/services/api_client.dart';
+import 'package:kisan_sarthi/services/kisan_services.dart';
 
 void main() {
   test('Fixed Kisan Sarthi colour palette matches specification', () {
@@ -115,5 +119,34 @@ void main() {
     expect(find.text('Add to Cart'), findsOneWidget);
     expect(find.text('Buy Now'), findsOneWidget);
     expect(find.text('Quantity'), findsOneWidget);
+  });
+
+  test('ApiClient treats 202 verification_required as ApiException without null profile crash', () async {
+    final mockHttp = MockClient((_) async {
+      return http.Response(
+        '{"detail":{"code":"verification_required","message":"Please verify your email."}}',
+        202,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final service = KisanApiService(ApiClient(client: mockHttp));
+
+    await expectLater(
+      service.signup(
+        fullName: 'Test Farmer',
+        phone: '9876543210',
+        email: 'test@example.com',
+        password: 'Password123!',
+        state: 'Maharashtra',
+        district: 'Nashik',
+        village: 'Sinnar',
+        preferredLanguage: 'English',
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.code, 'code', 'verification_required')
+            .having((e) => e.statusCode, 'statusCode', 202),
+      ),
+    );
   });
 }

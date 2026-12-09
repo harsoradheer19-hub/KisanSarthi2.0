@@ -99,6 +99,26 @@ class SupabaseClient:
             )
         return self._parse_response(resp)
 
+    async def admin_create_user(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        self._ensure_configured()
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.post(
+                f"{self.base_url}/auth/v1/admin/users",
+                headers=self._headers(use_service_role=True),
+                json=payload,
+            )
+        return self._parse_response(resp)
+
+    async def admin_update_user(self, user_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        self._ensure_configured()
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.put(
+                f"{self.base_url}/auth/v1/admin/users/{user_id}",
+                headers=self._headers(use_service_role=True),
+                json=payload,
+            )
+        return self._parse_response(resp)
+
     async def get_auth_user(self, access_token: str) -> Dict[str, Any]:
         self._ensure_configured()
         async with httpx.AsyncClient(timeout=15.0) as client:

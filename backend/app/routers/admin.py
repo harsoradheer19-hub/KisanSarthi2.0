@@ -504,8 +504,16 @@ async def ban_or_unban_user(
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
 
-    # Enforce permanent ban/unban at Supabase GoTrue auth.users layer as well
-    if settings.database_url:
+    # Enforce permanent ban/unban at Supabase GoTrue auth.users layer over HTTPS
+    if settings.supabase_service_role_key:
+        try:
+            await supabase.admin_update_user(
+                target_user_id,
+                {"ban_duration": "876000h" if body.is_banned else "none"},
+            )
+        except Exception:
+            pass
+    elif settings.database_url:
         try:
             conn = psycopg2.connect(settings.database_url, sslmode="require")
             try:

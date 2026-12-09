@@ -575,3 +575,51 @@ def test_store_buy_now_and_cart_checkout_compute_server_prices():
     assert cart_data["total_amount"] == 960.0
     assert cart_data["payment_method"] == "pay_at_store"
     fake_sb.delete.assert_awaited_once()
+
+
+def test_signup_uses_https_admin_create_user_for_instant_farmer_login():
+    app.dependency_overrides[get_settings] = lambda: _test_settings(
+        supabase_url="https://demo.supabase.co",
+        supabase_anon_key="anon-key",
+        supabase_service_role_key="service-role-key",
+    )
+    fake_sb = MagicMock()
+    fake_sb.select = AsyncMock(
+        side_effect=[
+            [],  # profiles phone uniqueness check
+            [],  # profiles email uniqueness check
+            [{"id": "u-new", "full_name": "Kisan Demo", "phone": "+919811112222", "email": "demo@kisansarthi.in", "preferred_language": "en"}],
+            [{"id": "u-new", "state": "Maharashtra", "district": "Nashik", "village": "Sinnar"}],
+        ]
+    )
+    fake_sb.admin_create_user = AsyncMock(return_value={"id": "u-new"})
+    fake_sb.sign_in_with_password = AsyncMock(
+        return_value={
+            "access_token": "tok-123",
+            "refresh_token": "ref-123",
+            "expires_in": 3600,
+            "user": {"id": "u-new", "email": "demo@kisansarthi.in", "user_metadata": {}},
+        }
+    )
+    app.dependency_overrides[get_supabase] = lambda: fake_sb
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "Kisan Demo",
+            "phone": "9811112222",
+            "email": "demo@kisansarthi.in",
+            "password": "Password123!",
+            "state": "Maharashtra",
+            "district": "Nashik",
+            "village": "Sinnar",
+            "preferred_language": "English",
+        },
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["access_token"] == "tok-123"
+    assert body["profile"]["id"] == "u-new"
+    assert body["profile"]["email"] == "demo@kisansarthi.in"
+    fake_sb.admin_create_user.assert_awaited_once()

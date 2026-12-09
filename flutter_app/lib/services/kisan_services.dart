@@ -20,10 +20,18 @@ class AuthResult {
   });
 
   factory AuthResult.fromJson(Map<String, dynamic> json) {
+    final rawProfile = json['profile'];
+    if (rawProfile is! Map<String, dynamic>) {
+      throw ApiException(
+        statusCode: 500,
+        code: 'invalid_response',
+        message: 'Unexpected server response during authentication. Please try again.',
+      );
+    }
     return AuthResult(
       accessToken: (json['access_token'] ?? '').toString(),
       refreshToken: (json['refresh_token'] ?? '').toString(),
-      profile: UserProfile.fromJson(json['profile'] as Map<String, dynamic>),
+      profile: UserProfile.fromJson(rawProfile),
     );
   }
 }

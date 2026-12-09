@@ -149,7 +149,7 @@ class ApiClient {
   }
 
   dynamic _handleResponse(http.Response resp) {
-    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+    if (resp.statusCode >= 200 && resp.statusCode < 300 && resp.statusCode != 202) {
       if (resp.body.isEmpty) return {};
       return jsonDecode(resp.body);
     }
