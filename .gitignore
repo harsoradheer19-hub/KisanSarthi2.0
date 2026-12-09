@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!admin_panel/.env.example
+backend/.env
+admin_panel/.env
+*.key
+*.pem
+*.log
+
+# Node / Admin Panel
+admin_panel/node_modules/
+admin_panel/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.pytest_cache/
+.venv/
+venv/
+
+# Flutter / Dart
+flutter_app/.dart_tool/
+flutter_app/.packages
+flutter_app/build/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+*.iml
+.DS_Store
+Thumbs.db

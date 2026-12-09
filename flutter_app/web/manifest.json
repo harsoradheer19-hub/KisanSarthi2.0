@@ -1,0 +1,10 @@
+{
+  "name": "Kisan Sarthi",
+  "short_name": "Kisan Sarthi",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#198754",
+  "description": "Har Kisan Ka Sarthi — Farmer assistance application",
+  "orientation": "portrait-primary"
+}

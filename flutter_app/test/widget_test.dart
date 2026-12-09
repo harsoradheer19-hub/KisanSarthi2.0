@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:kisan_sarthi/core/constants/app_constants.dart';
+import 'package:kisan_sarthi/core/theme/app_colors.dart';
+import 'package:kisan_sarthi/core/theme/app_theme.dart';
+import 'package:kisan_sarthi/core/widgets/app_bottom_nav.dart';
+import 'package:kisan_sarthi/features/agri_store/product_detail_sheet.dart';
+import 'package:kisan_sarthi/features/ask_sarthi/ask_sarthi_input_screen.dart';
+import 'package:kisan_sarthi/features/auth/login_screen.dart';
+import 'package:kisan_sarthi/models/store_product_model.dart';
+import 'package:kisan_sarthi/providers/app_state.dart';
+
+void main() {
+  test('Fixed Kisan Sarthi colour palette matches specification', () {
+    expect(AppColors.primaryGreen, const Color(0xFF198754));
+    expect(AppColors.darkGreen, const Color(0xFF14532D));
+    expect(AppColors.lightGreen, const Color(0xFFEAF5EC));
+    expect(AppColors.background, const Color(0xFFFFFFFF));
+    expect(AppColors.secondaryBackground, const Color(0xFFF8FBF8));
+    expect(AppColors.primaryText, const Color(0xFF172B24));
+  });
+
+  testWidgets('Bottom navigation displays exact 5 required tabs', (tester) async {
+    int selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          bottomNavigationBar: KisanBottomNav(
+            currentIndex: selected,
+            onTap: (i) => selected = i,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Upload Image'), findsOneWidget);
+    expect(find.text('Ask Expert'), findsOneWidget);
+    expect(find.text('Your Crop'), findsOneWidget);
+    expect(find.text('Agri Store'), findsOneWidget);
+  });
+
+  testWidgets('Login screen renders Kisan Sarthi branding and form controls', (tester) async {
+    final state = AppState();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: LoginScreen(appState: state),
+      ),
+    );
+
+    expect(find.text('Kisan Sarthi'), findsOneWidget);
+    expect(find.text('Welcome Back, Farmer!'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Continue with OTP'), findsOneWidget);
+    expect(find.text('Sign Up'), findsOneWidget);
+  });
+
+  testWidgets('Ask Sarthi crop selector renders text-only options without crop images', (tester) async {
+    final state = AppState();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: AskSarthiInputScreen(appState: state),
+      ),
+    );
+
+    for (final crop in AppConstants.crops) {
+      expect(find.text(crop), findsOneWidget);
+    }
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Get Farming Advice'), findsOneWidget);
+  });
+
+  testWidgets('Product detail sheet renders both Add to Cart and Buy Now options', (tester) async {
+    final state = AppState();
+    const sampleProduct = StoreProduct(
+      id: '1',
+      slug: 'cotton-seeds',
+      name: 'Cotton Seeds',
+      category: 'Seeds',
+      brand: 'AgriGen',
+      sellerName: 'AgriGen',
+      manufacturer: 'AgriGen Inputs Pvt Ltd',
+      packSize: '450 g',
+      priceInr: 850,
+      targetCrops: ['Cotton'],
+      problemTags: [],
+      recommendationReason: 'For Cotton',
+      description: 'Certified cotton seed pack.',
+      usageInstructions: 'Sow with adequate moisture.',
+      precautions: 'Keep dry before sowing.',
+      imageKey: 'cotton-seeds',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => ProductDetailSheet.show(ctx, state, sampleProduct),
+              child: const Text('Open Product'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Product'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add to Cart'), findsOneWidget);
+    expect(find.text('Buy Now'), findsOneWidget);
+    expect(find.text('Quantity'), findsOneWidget);
+  });
+}
