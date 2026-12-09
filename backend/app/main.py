@@ -34,6 +34,12 @@ app.include_router(agriculture.router)
 app.include_router(admin.router)
 
 
+@app.get("/", tags=["Health"])
+async def root(s: Settings = Depends(get_settings)):
+    """Root status endpoint."""
+    return {"status": "ok", "service": s.app_name, "health": "/health"}
+
+
 @app.get("/health", tags=["Health"])
 async def health_check(s: Settings = Depends(get_settings)):
     """Reports service health and configuration readiness without exposing secrets."""
