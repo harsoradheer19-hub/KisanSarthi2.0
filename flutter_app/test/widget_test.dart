@@ -8,8 +8,10 @@ import 'package:kisan_sarthi/core/theme/app_colors.dart';
 import 'package:kisan_sarthi/core/theme/app_theme.dart';
 import 'package:kisan_sarthi/core/widgets/app_bottom_nav.dart';
 import 'package:kisan_sarthi/features/agri_store/product_detail_sheet.dart';
+import 'package:kisan_sarthi/features/ask_expert/expert_request_detail_sheet.dart';
 import 'package:kisan_sarthi/features/ask_sarthi/ask_sarthi_input_screen.dart';
 import 'package:kisan_sarthi/features/auth/login_screen.dart';
+import 'package:kisan_sarthi/models/expert_request_model.dart';
 import 'package:kisan_sarthi/models/store_product_model.dart';
 import 'package:kisan_sarthi/providers/app_state.dart';
 import 'package:kisan_sarthi/services/api_client.dart';
@@ -148,5 +150,35 @@ void main() {
             .having((e) => e.statusCode, 'statusCode', 202),
       ),
     );
+  });
+
+  testWidgets('ExpertRequestSummaryCard renders detailed progress and expert message', (tester) async {
+    const req = ExpertRequestModel(
+      id: '1',
+      requestCode: 'KS-2026-0434',
+      fullName: 'Suresh Deshmukh',
+      phone: '+919820110001',
+      cropName: 'Wheat',
+      problemCategory: 'Nutrient Deficiency',
+      description: 'nutrient def',
+      status: 'Assigned to Expert',
+      assignedExpertName: 'Dr. Rajesh Kulkarni',
+      expertNotes: 'Apply foliar zinc sulphate 0.5% after checking irrigation.',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: ExpertRequestSummaryCard(request: req, onTap: () {}),
+        ),
+      ),
+    );
+
+    expect(find.text('KS-2026-0434 • Wheat'), findsOneWidget);
+    expect(find.text('Assigned to Expert'), findsOneWidget);
+    expect(find.textContaining('Assigned to Dr. Rajesh Kulkarni'), findsOneWidget);
+    expect(find.text('Message from Dr. Rajesh Kulkarni'), findsOneWidget);
+    expect(find.text('Apply foliar zinc sulphate 0.5% after checking irrigation.'), findsOneWidget);
   });
 }

@@ -8,7 +8,9 @@ import '../../core/widgets/section_heading.dart';
 import '../../core/widgets/state_views.dart';
 import '../../core/widgets/visual_thumbnails.dart';
 import '../../models/crop_model.dart';
+import '../../models/expert_request_model.dart';
 import '../../providers/app_state.dart';
+import '../ask_expert/expert_request_detail_sheet.dart';
 import '../profile/profile_screen.dart';
 import 'crop_analytics_screen.dart';
 
@@ -22,6 +24,7 @@ class YourCropScreen extends StatefulWidget {
 
 class _YourCropScreenState extends State<YourCropScreen> {
   List<Map<String, dynamic>> _activities = [];
+  List<ExpertRequestModel> _expertRequests = [];
   bool _loading = false;
   String? _error;
 
@@ -38,7 +41,12 @@ class _YourCropScreenState extends State<YourCropScreen> {
     });
     try {
       await widget.appState.refreshCrops();
-      _activities = await widget.appState.api.getRecentActivity();
+      final results = await Future.wait<dynamic>([
+        widget.appState.api.getRecentActivity(),
+        widget.appState.api.listExpertRequests().catchError((_) => <ExpertRequestModel>[]),
+      ]);
+      _activities = results[0] as List<Map<String, dynamic>>;
+      _expertRequests = results[1] as List<ExpertRequestModel>;
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -312,7 +320,43 @@ class _YourCropScreenState extends State<YourCropScreen> {
                     icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
                     label: const Text('Add New Crop'),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
+
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'My Expert Requests & Updates',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                        ),
+                      ),
+                      Text(
+                        '${_expertRequests.length} requests',
+                        style: const TextStyle(fontSize: 12.5, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_expertRequests.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Text(
+                        'Your submitted Ask Expert requests, status progress, and expert messages will appear here.',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                      ),
+                    )
+                  else
+                    ..._expertRequests.map((req) => ExpertRequestSummaryCard(
+                          request: req,
+                          onTap: () => showExpertRequestDetailSheet(context, req),
+                        )),
+                  const SizedBox(height: 16),
 
                   Row(
                     children: [

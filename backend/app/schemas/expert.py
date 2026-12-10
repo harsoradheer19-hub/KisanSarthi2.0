@@ -32,4 +32,6 @@ class ExpertRequestResponse(BaseModel):
     image_urls: List[str] = []
     status: str
     expert_notes: str = ""
+    assigned_expert_name: str = ""
     created_at: Optional[str] = None
+    updated_at: Optional[str] = None

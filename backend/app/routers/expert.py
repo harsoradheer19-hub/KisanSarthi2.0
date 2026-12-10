@@ -28,8 +28,10 @@ class ExpertStatusUpdate(BaseModel):
     expert_response: str = ""
 
 
-def _to_response(r: dict) -> ExpertRequestResponse:
+def _to_response(r: dict, expert_names: dict[str, str] | None = None) -> ExpertRequestResponse:
     raw_status = str(r.get("status") or "pending")
+    expert_id = str(r.get("assigned_expert_id") or "")
+    assigned_name = (expert_names or {}).get(expert_id, "")
     return ExpertRequestResponse(
         id=str(r["id"]),
         request_code=r["request_code"],
@@ -45,7 +47,9 @@ def _to_response(r: dict) -> ExpertRequestResponse:
         image_urls=r.get("image_urls") or [],
         status=STATUS_DISPLAY.get(raw_status, raw_status),
         expert_notes=r.get("expert_response") or "",
+        assigned_expert_name=assigned_name,
         created_at=r.get("created_at"),
+        updated_at=r.get("updated_at"),
     )
 
 
@@ -123,7 +127,19 @@ async def list_expert_requests(
         params={"select": "*", "order": "created_at.desc"},
         access_token=user.access_token,
     )
-    return [_to_response(r) for r in rows]
+    expert_ids = sorted({str(r["assigned_expert_id"]) for r in rows if r.get("assigned_expert_id")})
+    expert_names: dict[str, str] = {}
+    if expert_ids:
+        try:
+            profs = await supabase.select(
+                "profiles",
+                params={"select": "id,full_name", "id": f"in.({','.join(expert_ids)})"},
+                use_service_role=True,
+            )
+            expert_names = {str(p["id"]): (p.get("full_name") or "").strip() for p in profs if p.get("id")}
+        except Exception:
+            expert_names = {}
+    return [_to_response(r, expert_names=expert_names) for r in rows]
 
 
 @router.put("/api/expert/requests/{request_id}/status", response_model=ExpertRequestResponse)

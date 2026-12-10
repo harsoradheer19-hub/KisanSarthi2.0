@@ -9,6 +9,7 @@ import '../../core/widgets/section_heading.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/expert_request_model.dart';
 import '../../providers/app_state.dart';
+import 'expert_request_detail_sheet.dart';
 import 'request_submitted_screen.dart';
 
 class _AttachedPhoto {
@@ -195,29 +196,17 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                       style: TextStyle(color: AppColors.secondaryText))
                 else
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 300),
-                    child: ListView.separated(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.of(context).size.height * 0.65,
+                    ),
+                    child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: items.length,
-                      separatorBuilder: (_, __) => const Divider(),
                       itemBuilder: (_, idx) {
                         final req = items[idx];
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('${req.requestCode} • ${req.cropName}',
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                          subtitle: Text('${req.problemCategory}\n${req.description}', maxLines: 2),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.lightGreen,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              req.status,
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.darkGreen),
-                            ),
-                          ),
+                        return ExpertRequestSummaryCard(
+                          request: req,
+                          onTap: () => showExpertRequestDetailSheet(context, req),
                         );
                       },
                     ),
