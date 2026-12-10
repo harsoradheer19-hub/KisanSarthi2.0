@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-flash-latest"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     openweathermap_api_key: str = ""
     openweathermap_units: str = "metric"

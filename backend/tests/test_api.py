@@ -268,6 +268,40 @@ def test_vision_analyze_requires_gemini_key():
     assert resp.json()["detail"]["service"] == "gemini"
 
 
+def test_gemini_vision_falls_back_from_deprecated_model_to_35_flash_lite():
+    import asyncio
+    from app.services.gemini_service import GeminiVisionService
+
+    calls = []
+
+    class FakeResponse:
+        text = '[{"observations":["Leaf yellowing visible"],"possible_symptoms":["Possible nitrogen stress"],"recommended_next_steps":["Inspect lower leaves"]}]'
+
+    class FakeModels:
+        def generate_content(self, *, model, contents, config):
+            calls.append(model)
+            if len(calls) == 1:
+                raise RuntimeError("404 NOT_FOUND: model deprecated")
+            return FakeResponse()
+
+    fake_client = MagicMock()
+    fake_client.models = FakeModels()
+
+    settings = _test_settings(gemini_api_key="dummy-gemini-key", gemini_model="legacy-model")
+    with patch("app.services.gemini_service.genai.Client", return_value=fake_client):
+        result = asyncio.run(
+            GeminiVisionService(settings).analyze_crop_image(
+                image_bytes=b"\xff\xd8\xff\xe0testjpeg",
+                mime_type="image/jpeg",
+                crop_name="Cotton",
+            )
+        )
+
+    assert calls == ["legacy-model", "gemini-3.5-flash-lite"]
+    assert result["model_used"] == "gemini-3.5-flash-lite"
+    assert result["observations"] == ["Leaf yellowing visible"]
+
+
 def test_climate_summary_loads_climate_db_and_imd_netcdf():
     app.dependency_overrides[get_settings] = lambda: _test_settings()
     client = TestClient(app)

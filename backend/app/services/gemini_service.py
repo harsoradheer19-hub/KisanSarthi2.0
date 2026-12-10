@@ -53,10 +53,11 @@ class GeminiVisionService:
         candidate_models = []
         for m in [
             self.settings.gemini_model,
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-flash-lite-latest",
+            "gemini-3.6-flash",
             "gemini-flash-latest",
-            "gemini-3-flash-preview",
-            "gemini-3.1-flash-lite-preview",
-            "gemini-2.5-flash-lite",
         ]:
             if m and m not in candidate_models:
                 candidate_models.append(m)
@@ -86,7 +87,10 @@ class GeminiVisionService:
             except Exception as exc:
                 last_exc = exc
                 err_str = str(exc)
-                if "503" in err_str or "404" in err_str or "UNAVAILABLE" in err_str or "NOT_FOUND" in err_str:
+                if any(
+                    tok in err_str
+                    for tok in ("503", "404", "429", "UNAVAILABLE", "NOT_FOUND", "RESOURCE_EXHAUSTED")
+                ):
                     continue
                 raise HTTPException(
                     status_code=status.HTTP_502_BAD_GATEWAY,
@@ -128,7 +132,13 @@ class GeminiVisionService:
         fence = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if fence:
             cleaned = fence.group(0)
-        return json.loads(cleaned)
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, list):
+            for item in parsed:
+                if isinstance(item, dict):
+                    return item
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
 
     @staticmethod
     def _ensure_list(value: Any, fallback: list[str]) -> list[str]:
