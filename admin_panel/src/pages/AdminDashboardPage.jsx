@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Clock,
   CloudRain,
+  Download,
   FileText,
   Globe,
   Image as ImageIcon,
@@ -28,6 +29,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { KisanSarthiLogo } from '../components/KisanSarthiLogo'
+import { downloadAnalyticsReport } from '../lib/analyticsReportExport'
 import { adminApi } from '../lib/adminApi'
 
 const ROLE_LABELS = {
@@ -856,6 +858,43 @@ function AnalyticsView({ analytics, loading, selectedState, selectedCrop, onFilt
           </select>
 
           {loading && <Loader2 className="h-4 w-4 animate-spin text-[#198754]" />}
+
+          <button
+            type="button"
+            onClick={() =>
+              downloadAnalyticsReport({
+                reportTitle: 'Platform Analytics Summary Report',
+                filename: 'kisan-sarthi-platform-analytics-report.html',
+                meta: { state: selectedState, crop: selectedCrop },
+                sections: [
+                  {
+                    title: 'Ask Sarthi Advisories by Crop',
+                    subtitle: 'Distribution of AI-assisted farming advisories requested per crop.',
+                    items: analytics.advisories_by_crop || [],
+                  },
+                  {
+                    title: 'Top Reported Farming Problems',
+                    subtitle: 'Frequency of problem categories raised by farmers in Ask Sarthi.',
+                    items: analytics.advisories_by_problem || [],
+                  },
+                  {
+                    title: 'Expert Requests by Status',
+                    subtitle: 'Current triage status distribution across human expert requests.',
+                    items: analytics.requests_by_status || [],
+                  },
+                  {
+                    title: 'Farmer Registered Crops',
+                    subtitle: 'Active and planned crop registrations tracked by farmers.',
+                    items: analytics.farmer_crops_breakdown || [],
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#198754] hover:bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download All (4 Reports)
+          </button>
         </div>
       </div>
 
@@ -865,21 +904,77 @@ function AnalyticsView({ analytics, loading, selectedState, selectedCrop, onFilt
           title="Ask Sarthi Advisories by Crop"
           emptyText="No AI advisories generated yet."
           items={analytics.advisories_by_crop || []}
+          onDownload={() =>
+            downloadAnalyticsReport({
+              reportTitle: 'Ask Sarthi Advisories by Crop Report',
+              filename: 'kisan-sarthi-advisories-by-crop.html',
+              meta: { state: selectedState },
+              sections: [
+                {
+                  title: 'Ask Sarthi Advisories by Crop',
+                  subtitle: 'Distribution of AI-assisted farming advisories requested per crop.',
+                  items: analytics.advisories_by_crop || [],
+                },
+              ],
+            })
+          }
         />
         <BreakdownCard
           title="Top Reported Farming Problems"
           emptyText="No farming problem categories recorded yet."
           items={analytics.advisories_by_problem || []}
+          onDownload={() =>
+            downloadAnalyticsReport({
+              reportTitle: 'Top Reported Farming Problems Report',
+              filename: 'kisan-sarthi-top-farming-problems.html',
+              meta: { state: selectedState },
+              sections: [
+                {
+                  title: 'Top Reported Farming Problems',
+                  subtitle: 'Frequency of problem categories raised by farmers in Ask Sarthi.',
+                  items: analytics.advisories_by_problem || [],
+                },
+              ],
+            })
+          }
         />
         <BreakdownCard
           title="Expert Requests by Status"
           emptyText="No expert requests submitted yet."
           items={analytics.requests_by_status || []}
+          onDownload={() =>
+            downloadAnalyticsReport({
+              reportTitle: 'Expert Requests by Status Report',
+              filename: 'kisan-sarthi-expert-requests-status.html',
+              meta: { state: selectedState },
+              sections: [
+                {
+                  title: 'Expert Requests by Status',
+                  subtitle: 'Current triage status distribution across human expert requests.',
+                  items: analytics.requests_by_status || [],
+                },
+              ],
+            })
+          }
         />
         <BreakdownCard
           title="Farmer Registered Crops"
           emptyText="No farmer crops registered yet."
           items={analytics.farmer_crops_breakdown || []}
+          onDownload={() =>
+            downloadAnalyticsReport({
+              reportTitle: 'Farmer Registered Crops Report',
+              filename: 'kisan-sarthi-farmer-registered-crops.html',
+              meta: { state: selectedState },
+              sections: [
+                {
+                  title: 'Farmer Registered Crops',
+                  subtitle: 'Active and planned crop registrations tracked by farmers.',
+                  items: analytics.farmer_crops_breakdown || [],
+                },
+              ],
+            })
+          }
         />
       </div>
 
@@ -1339,11 +1434,23 @@ function ExpertRequestsView({
   )
 }
 
-function BreakdownCard({ title, items, emptyText }) {
+function BreakdownCard({ title, items, emptyText, onDownload }) {
   const max = Math.max(1, ...items.map((i) => i.count || 0))
   return (
     <div className="bg-white border border-[#DDE7DF] rounded-2xl p-5 space-y-3">
-      <h3 className="text-sm font-bold text-[#172B24]">{title}</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-[#172B24]">{title}</h3>
+        {onDownload && (
+          <button
+            type="button"
+            onClick={onDownload}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE7DF] bg-[#F8FBF8] hover:bg-[#EAF5EC] px-2.5 py-1 text-[11px] font-semibold text-[#14532D] transition-colors cursor-pointer shrink-0"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        )}
+      </div>
       {items.length === 0 ? (
         <p className="text-xs text-[#64748B] py-2">{emptyText}</p>
       ) : (
