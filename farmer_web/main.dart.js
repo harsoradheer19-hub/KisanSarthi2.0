@@ -31645,7 +31645,8 @@ if(a===2)return b+31
 s=B.e.fX(30.6*a-91.4)
 r=c?1:0
 return s+b+59+r},
-aJi(){return"http://127.0.0.1:8000"},
+aJi(){var s="https://kisansarthi2-api.vercel.app"
+return s},
 qx(a,b){a=A.agr(0,100,a)
 b=A.agr(0,100,b)
 return A.aJx(A.qv(a),A.qv(b))},
