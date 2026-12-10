@@ -71,7 +71,6 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
   const [banBusyId, setBanBusyId] = useState(null)
   const [roleFeedback, setRoleFeedback] = useState('')
   const [products, setProducts] = useState([])
-  const [auditLogs, setAuditLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -85,7 +84,6 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
     { id: 'farmers', label: 'Farmers', icon: Users, visible: isAdmin },
     { id: 'admins', label: 'Admins & Experts', icon: ShieldCheck, visible: isAdmin },
     { id: 'products', label: 'Agri Products', icon: Package, visible: true },
-    { id: 'audit', label: 'Audit Logs', icon: FileText, visible: isAdmin },
   ].filter((item) => item.visible)
 
   const loadAnalytics = async (st = analyticsState, cr = analyticsCrop) => {
@@ -117,12 +115,8 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
       setAnalytics(anRes)
 
       if (isAdmin) {
-        const [fRes, aRes] = await Promise.all([
-          adminApi.getFarmers(token),
-          adminApi.getAuditLogs(token),
-        ])
+        const fRes = await adminApi.getFarmers(token)
         setFarmers(fRes?.users || [])
-        setAuditLogs(aRes?.logs || [])
       }
     } catch (err) {
       setError(err?.message || 'Unable to load dashboard data.')
@@ -173,10 +167,6 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
         prev.map((u) => (u.id === targetUserId ? { ...u, role: updated.role } : u))
       )
       setRoleFeedback(`Updated role to "${updated.role}".`)
-      if (isAdmin) {
-        const aRes = await adminApi.getAuditLogs(token)
-        setAuditLogs(aRes?.logs || [])
-      }
     } catch (err) {
       setError(err?.message || 'Failed to update user role.')
     } finally {
@@ -209,10 +199,6 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
           ? `Permanently banned ${targetUser.full_name || targetUser.email}. Only a Super Admin can uplift this ban.`
           : `Ban uplifted for ${targetUser.full_name || targetUser.email}. They can now sign in again.`
       )
-      if (isAdmin) {
-        const aRes = await adminApi.getAuditLogs(token)
-        setAuditLogs(aRes?.logs || [])
-      }
     } catch (err) {
       setError(err?.message || 'Failed to update ban status.')
     } finally {
@@ -500,23 +486,6 @@ export function AdminDashboardPage({ session, adminUser, onLogout }) {
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
-
-              {activeTab === 'audit' && isAdmin && (
-                <div className="bg-white border border-[#DDE7DF] rounded-2xl p-6">
-                  {auditLogs.length === 0 ? (
-                    <p className="text-sm text-[#64748B]">No audit log entries recorded yet.</p>
-                  ) : (
-                    <div className="divide-y divide-[#E5EDE7]">
-                      {auditLogs.map((a) => (
-                        <div key={a.id} className="py-3 text-sm">
-                          <span className="font-semibold">{a.action}</span> on{' '}
-                          <span className="text-[#14532D]">{a.table_name}</span> ({a.record_id})
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </>
