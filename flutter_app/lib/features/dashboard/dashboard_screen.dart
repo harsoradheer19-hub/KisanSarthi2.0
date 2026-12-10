@@ -5,6 +5,7 @@ import '../../core/widgets/app_top_bar.dart';
 import '../../providers/app_state.dart';
 import '../ask_sarthi/ask_sarthi_input_screen.dart';
 import '../profile/profile_screen.dart';
+import 'weather_outlook_sheet.dart';
 
 class DashboardScreen extends StatelessWidget {
   final AppState appState;
@@ -91,6 +92,12 @@ class DashboardScreen extends StatelessWidget {
                     humidityText: weather?.humidityPercent != null ? '${weather!.humidityPercent}%' : '--%',
                     rainfallText: weather?.rainfallMm != null ? '${weather!.rainfallMm!.toStringAsFixed(0)} mm' : '-- mm',
                     statusMessage: weather?.message ?? '',
+                    onTap: () => WeatherOutlookSheet.show(
+                      context,
+                      appState: appState,
+                      location: locationText,
+                      stateName: profile?.state.isNotEmpty == true ? profile!.state : 'Maharashtra',
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -250,6 +257,7 @@ class _WeatherCard extends StatelessWidget {
   final String humidityText;
   final String rainfallText;
   final String statusMessage;
+  final VoidCallback? onTap;
 
   const _WeatherCard({
     required this.weatherAvailable,
@@ -260,97 +268,106 @@ class _WeatherCard extends StatelessWidget {
     required this.humidityText,
     required this.rainfallText,
     required this.statusMessage,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
+    return Material(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Row(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
             children: [
-              const Icon(Icons.wb_sunny_rounded, color: AppColors.sunYellow, size: 34),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 children: [
-                  Text(
-                    temperatureText,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryText,
-                      height: 1.1,
-                    ),
+                  const Icon(Icons.wb_sunny_rounded, color: AppColors.sunYellow, size: 34),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        temperatureText,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryText,
+                          height: 1.1,
+                        ),
+                      ),
+                      Text(
+                        conditionText,
+                        style: const TextStyle(fontSize: 12, color: AppColors.primaryText),
+                      ),
+                    ],
                   ),
-                  Text(
-                    conditionText,
-                    style: const TextStyle(fontSize: 12, color: AppColors.primaryText),
+                  Container(
+                    width: 1,
+                    height: 46,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                    color: AppColors.divider,
                   ),
-                ],
-              ),
-              Container(
-                width: 1,
-                height: 46,
-                margin: const EdgeInsets.symmetric(horizontal: 14),
-                color: AppColors.divider,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_rounded, color: AppColors.darkGreen, size: 15),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            locationText,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryText,
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on_rounded, color: AppColors.darkGreen, size: 15),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                locationText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primaryText,
+                                ),
+                              ),
                             ),
-                          ),
+                            const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primaryGreen),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.water_drop_rounded, color: AppColors.primaryGreen, size: 14),
+                            const SizedBox(width: 4),
+                            Text(humidityText, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 12),
+                            const Icon(Icons.grain_rounded, color: AppColors.darkGreen, size: 14),
+                            const SizedBox(width: 4),
+                            Text(rainfallText, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.water_drop_rounded, color: AppColors.primaryGreen, size: 14),
-                        const SizedBox(width: 4),
-                        Text(humidityText, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 12),
-                        const Icon(Icons.grain_rounded, color: AppColors.darkGreen, size: 14),
-                        const SizedBox(width: 4),
-                        Text(rainfallText, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              if (!weatherAvailable && statusMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  configurationRequired
+                      ? 'Live weather requires OPENWEATHERMAP_API_KEY in backend/.env.'
+                      : statusMessage,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+                ),
+              ],
             ],
           ),
-          if (!weatherAvailable && statusMessage.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              configurationRequired
-                  ? 'Live weather requires OPENWEATHERMAP_API_KEY in backend/.env.'
-                  : statusMessage,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

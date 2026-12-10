@@ -11,8 +11,10 @@ import 'package:kisan_sarthi/features/agri_store/product_detail_sheet.dart';
 import 'package:kisan_sarthi/features/ask_expert/expert_request_detail_sheet.dart';
 import 'package:kisan_sarthi/features/ask_sarthi/ask_sarthi_input_screen.dart';
 import 'package:kisan_sarthi/features/auth/login_screen.dart';
+import 'package:kisan_sarthi/features/dashboard/weather_outlook_sheet.dart';
 import 'package:kisan_sarthi/models/expert_request_model.dart';
 import 'package:kisan_sarthi/models/store_product_model.dart';
+import 'package:kisan_sarthi/models/weather_model.dart';
 import 'package:kisan_sarthi/providers/app_state.dart';
 import 'package:kisan_sarthi/services/api_client.dart';
 import 'package:kisan_sarthi/services/kisan_services.dart';
@@ -180,5 +182,54 @@ void main() {
     expect(find.textContaining('Assigned to Dr. Rajesh Kulkarni'), findsOneWidget);
     expect(find.text('Message from Dr. Rajesh Kulkarni'), findsOneWidget);
     expect(find.text('Apply foliar zinc sulphate 0.5% after checking irrigation.'), findsOneWidget);
+  });
+
+  testWidgets('WeatherOutlookSheet renders current weather, 5-day prediction, and El Nino threat', (tester) async {
+    final state = AppState();
+    const outlook = WeatherOutlookData(
+      current: CurrentWeather(
+        available: true,
+        location: 'Nashik, Maharashtra',
+        temperatureC: 20,
+        condition: 'Clear Sky',
+        humidityPercent: 50,
+        rainfallMm: 0,
+        windSpeedMs: 3.4,
+        farmingInsight: 'Check soil moisture before your next irrigation.',
+      ),
+      forecast: [
+        WeatherTrendPoint(label: 'Dec 11', temperatureC: 22, humidityPercent: 48, rainfallMm: 0),
+        WeatherTrendPoint(label: 'Dec 12', temperatureC: 24, humidityPercent: 52, rainfallMm: 1.5),
+      ],
+      forecastNote: '5-day OpenWeatherMap forecast',
+      enso: {
+        'status': 'El Niño',
+        'oni_value': 2.73,
+        'season_label': 'Sep–Nov 2026',
+        'summary': 'Warm-phase ENSO conditions.',
+        'source': 'NOAA CPC',
+      },
+      climateSummary: {'available': true, 'total_rainfall_mm': 12.4},
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: WeatherOutlookSheet(
+            appState: state,
+            location: 'Nashik, Maharashtra',
+            stateName: 'Maharashtra',
+            preloaded: outlook,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Weather & Climate Outlook'), findsOneWidget);
+    expect(find.text('5-Day Weather Prediction'), findsOneWidget);
+    expect(find.text('El Niño & Seasonal Threat Outlook'), findsOneWidget);
+    expect(find.text('El Niño'), findsOneWidget);
+    expect(find.textContaining('ONI Index: +2.73°C'), findsOneWidget);
   });
 }

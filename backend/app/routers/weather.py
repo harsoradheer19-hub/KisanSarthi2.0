@@ -1,5 +1,6 @@
 """Weather, historical climate, and climate outlook routes."""
 
+import asyncio
 from fastapi import APIRouter, Depends, Query
 
 from app.core.config import Settings, get_settings
@@ -36,6 +37,29 @@ async def get_climate_summary(
     days: int = Query(default=30, ge=7, le=90),
 ):
     return ClimateDataService().get_climate_summary(state, days=days)
+
+
+@router.get("/api/v1/weather/outlook")
+async def get_weather_outlook(
+    location: str = Query(default="Mumbai, IN"),
+    state: str = Query(default="Maharashtra"),
+    settings: Settings = Depends(get_settings),
+):
+    ws = WeatherService(settings)
+    current, trend_res, enso = await asyncio.gather(
+        ws.get_current_weather(location),
+        ws.get_weather_trend(location, days=5),
+        EnsoService(settings).get_seasonal_outlook(),
+    )
+    forecast_points, forecast_note = trend_res
+    climate = ClimateDataService().get_climate_summary(state, days=30)
+    return {
+        "current": current.model_dump(),
+        "forecast": [pt.model_dump() for pt in forecast_points],
+        "forecast_note": forecast_note,
+        "enso": enso.model_dump(),
+        "climate_summary": climate,
+    }
 
 
 @router.get("/api/weather/history")

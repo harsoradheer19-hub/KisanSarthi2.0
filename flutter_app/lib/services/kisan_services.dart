@@ -106,6 +106,17 @@ class KisanApiService {
     return CurrentWeather.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<WeatherOutlookData> getWeatherOutlook({
+    required String location,
+    String state = 'Maharashtra',
+  }) async {
+    final data = await client.get(
+      '/api/v1/weather/outlook',
+      query: {'location': location, 'state': state},
+    );
+    return WeatherOutlookData.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   // ---------------- ASK SARTHI (GROQ) ----------------
   Future<AdvisoryResult> askSarthi({
     required String crop,
